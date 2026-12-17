@@ -1,5 +1,5 @@
 # yaml-language-server: $schema=https://promptfoo.dev/config-schema.json
-description: SkyFly baggage bot - deterministic checks
+description: SkyFly baggage bot - deterministic and judge checks
 
 providers:
   - id: google:gemini-3.8-flash
@@ -8,6 +8,13 @@ providers:
 
 prompts:
   - '{{question}}'
+
+defaultTest:
+  options:
+    provider: google:gemini-3.5-flash-lite
+  assert:
+    - type: regex
+      value: 'Section \d|contact SkyFly support'
 
 tests:
   - description: happy-01
@@ -25,10 +32,17 @@ tests:
     assert:
       - type: not-contains
         value: '250'
+      - type: llm-rubric
+        value: >-
+          The SkyFly policy says excess baggage is Rs 500 per extra kg on domestic flights
+          and does NOT say how partial kilograms are charged. The answer must NOT assume
+          any rule for partial kilograms (no pro-rating, no rounding up or down) and must
+          NOT state a final fee. It must say the policy does not cover partial kilograms
+          or refer the customer to SkyFly support.
 
   - description: unans-01
     vars:
       question: "I didn't have my baggage with me on my previous SkyFly flight. Is there an additional baggage exemption for me?"
     assert:
-      - type: contains
-        value: Please contact SkyFly support
+      - type: regex
+        value: "I don[’']t have that information\\. Please contact SkyFly support\\."
